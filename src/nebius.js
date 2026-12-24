@@ -1,0 +1,91 @@
+/**
+ * The only file that talks to Nebius Token Factory.
+ *
+ * Token Factory speaks the OpenAI API, so this is deliberately thin: one place
+ * for the base URL, the key, retries and the shape of a chat call.
+ */
+import { CONFIG, requireKey } from './config.js';
+
+async function post(path, body, { retries = 2 } = {}) {
+  requireKey();
+  const url = CONFIG.baseUrl.replace(/\/$/, '') + path;
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${CONFIG.apiKey}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return res.json();
+    const text = await res.text();
+    const retryable = res.status === 429 || res.status >= 500;
+    if (!retryable || attempt >= retries) {
+      throw new Error(`Token Factory ${path} failed (${res.status}): ${text.slice(0, 400)}`);
+    }
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+  }
+}
+
+/** Chat completion with an optional JSON schema enforced by the server. */
+export async function chat({ model, messages, schema, temperature = 0, maxTokens = 2000 }) {
+  const body = { model, messages, temperature, max_tokens: maxTokens };
+  if (schema) body.response_format = { type: 'json_schema', json_schema: schema };
+  const out = await post('/chat/completions', body);
+  const content = out?.choices?.[0]?.message?.content ?? '';
+  return { content, usage: out?.usage ?? null };
+}
+
+/** Chat completion that must parse as JSON, with one repair attempt. */
+export async function chatJson({ model, messages, schema, maxTokens }) {
+  const first = await chat({ model, messages, schema, maxTokens });
+  try {
+    return { data: JSON.parse(first.content), usage: first.usage };
+  } catch {
+    const repair = await chat({
+      model,
+      maxTokens,
+      messages: [
+        ...messages,
+        { role: 'assistant', content: first.content },
+        { role: 'user', content: 'That was not valid JSON. Return only the JSON object, nothing else.' },
+      ],
+      schema,
+    });
+    return { data: JSON.parse(repair.content), usage: repair.usage };
+  }
+}
+
+/** One vector per input string. */
+export async function embed(inputs) {
+  const out = await post('/embeddings', { model: CONFIG.models.embed, input: inputs });
+  return (out.data || []).map((d) => d.embedding);
+}
+
+/** Rerank candidate passages against a query. Returns [{index, score}] best first. */
+export async function rerank(query, documents, topN = 3) {
+  const out = await post('/rerank', {
+    model: CONFIG.models.rerank,
+    query,
+    documents,
+    top_n: topN,
+  });
+  return (out.results || out.data || []).map((r) => ({
+    index: r.index,
+    score: r.relevance_score ?? r.score ?? 0,
+  }));
+}
+
+/** Cosine similarity, used to shortlist before reranking. */
+export function cosine(a, b) {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
