@@ -5,12 +5,15 @@
   "type": "module",
   "description": "Sanad turns a contract or official letter into a dated list of obligations, with every claim tied to the page it came from.",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "eval": "node evals/run.js"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.65",
     "pdfjs-dist": "^4.7.76"
   }
 }

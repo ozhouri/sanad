@@ -9,7 +9,8 @@ export const CONFIG = {
     vision: process.env.SANAD_VISION_MODEL || 'Qwen/Qwen3.8-27B',
     extract: process.env.SANAD_EXTRACT_MODEL || 'Qwen/Qwen3-30B-A3B-Instruct-2507',
     embed: process.env.SANAD_EMBED_MODEL || 'Qwen/Qwen3-Embedding-8B',
-    rerank: process.env.SANAD_RERANK_MODEL || 'Qwen/Qwen3-Reranker-8B',
+    // There is no separate rerank model in the catalogue today, so the check
+    // pass uses the extraction model. See docs/idea.md.
   },
   port: Number(process.env.PORT || 3210),
   // When set, no network call is made and recorded responses are replayed.

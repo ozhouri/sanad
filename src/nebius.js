@@ -63,20 +63,6 @@ export async function embed(inputs) {
   return (out.data || []).map((d) => d.embedding);
 }
 
-/** Rerank candidate passages against a query. Returns [{index, score}] best first. */
-export async function rerank(query, documents, topN = 3) {
-  const out = await post('/rerank', {
-    model: CONFIG.models.rerank,
-    query,
-    documents,
-    top_n: topN,
-  });
-  return (out.results || out.data || []).map((r) => ({
-    index: r.index,
-    score: r.relevance_score ?? r.score ?? 0,
-  }));
-}
-
 /** Cosine similarity, used to shortlist before reranking. */
 export function cosine(a, b) {
   let dot = 0;
