@@ -15,7 +15,11 @@ camera scrolls slowly past Article 2, Article 5, Article 8.
 > "This is four pages of French. A shop owner in Casablanca signs it, because the
 > price is right and the delivery is what he asked for. What costs him money is
 > three weeks later: a renewal clause, a sixty-day notice window, a penalty he
-> never read. A summary would not have saved him. A summary loses the date."
+> never read. Article 2 puts that penalty at half a percent a day, capped at ten
+> percent of the order. On the order in this story, a hundred and eighty-four
+> thousand dirhams, the cap is eighteen thousand four hundred dirhams, for a
+> clause he never read. A summary would not have saved him either, because a
+> summary loses the date."
 
 ---
 
@@ -117,7 +121,11 @@ then move to the calendar link and the reply draft.
 ## Production notes
 
 - Record at 1440×900 or larger, browser zoom 110% so the quotes are legible.
-- No music. No stock footage. The only audio is the voice-over.
+- No music, no logo sting, no stock footage. The only audio is the voice-over; a
+  plain screen recording reads as more credible for a developer-tool submission.
+- **If the cut runs long, cut the second half of beat 4** — the "three passes"
+  explanation. Keep the scan, keep the Darija panel, keep the unverified badge:
+  the badge can carry the grounding story on its own.
 - If a model call is slow, do not speed up the footage past the point where the
   numbers are readable; cut instead.
 - The unverified badge must appear at least once on screen, even if it means
