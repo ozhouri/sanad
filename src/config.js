@@ -15,6 +15,8 @@ export const CONFIG = {
   port: Number(process.env.PORT || 3210),
   // When set, no network call is made and recorded responses are replayed.
   mockDir: process.env.SANAD_MOCK_DIR || '',
+  // When set, every model response is written here so a run can be replayed.
+  recordDir: process.env.SANAD_RECORD_DIR || '',
 };
 
 export function requireKey() {

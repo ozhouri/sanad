@@ -6,7 +6,32 @@
  */
 import { CONFIG, requireKey } from './config.js';
 
+// Record and replay. With SANAD_RECORD_DIR set, every response is written to
+// disk in call order; with SANAD_MOCK_DIR set, responses are read back in the
+// same order and no network call is made. That is how the flow can be shown and
+// regression-tested without spending a credit or depending on a live model.
+let callIndex = 0;
+
+async function replay() {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const file = join(CONFIG.mockDir, `${String(callIndex).padStart(3, '0')}.json`);
+  const raw = await readFile(file, 'utf8');
+  callIndex += 1;
+  return JSON.parse(raw);
+}
+
+async function record(result) {
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  await mkdir(CONFIG.recordDir, { recursive: true });
+  const file = join(CONFIG.recordDir, `${String(callIndex).padStart(3, '0')}.json`);
+  await writeFile(file, JSON.stringify(result, null, 1));
+  callIndex += 1;
+}
+
 async function post(path, body, { retries = 2 } = {}) {
+  if (CONFIG.mockDir) return replay();
   requireKey();
   const url = CONFIG.baseUrl.replace(/\/$/, '') + path;
   for (let attempt = 0; ; attempt += 1) {
@@ -18,7 +43,11 @@ async function post(path, body, { retries = 2 } = {}) {
       },
       body: JSON.stringify(body),
     });
-    if (res.ok) return res.json();
+    if (res.ok) {
+      const json = await res.json();
+      if (CONFIG.recordDir) await record(json);
+      return json;
+    }
     const text = await res.text();
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= retries) {
