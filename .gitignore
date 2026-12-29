@@ -1,4 +1,4 @@
 node_modules/
 *.log
 .env
-samples/*.pdf
+samples/_*.png
