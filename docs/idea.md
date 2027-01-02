@@ -22,15 +22,18 @@ version for the person who signs.
   actually has.
 - **A cheap text model** (`Qwen/Qwen3-30B-A3B-Instruct-2507`) does structured
   extraction with a JSON schema, so the output is records, not paragraphs.
-- **`Qwen/Qwen3-Embedding-8B` plus a reranker** ground each record against the
-  page text, so a claim either has a citation or is marked unverified.
+- **`Qwen/Qwen3-Embedding-8B`** shortlists the sentences on a page that could
+  be the source of a claim, and the extraction model then answers one yes/no
+  question about the best candidate. There is no rerank model in the catalogue
+  today, so the check pass uses the extraction model. Either way a claim ends up
+  with a citation or is marked unverified.
 - All of it over one OpenAI-compatible endpoint, which keeps the code small.
 
 ## Judging criteria, honestly
 
-- Technological implementation: four different model roles (vision, structured
-  extraction, embedding, rerank) doing distinct jobs, not one model wrapped in
-  a chat box.
+- Technological implementation: three model roles (vision, structured
+  extraction, embedding) doing distinct jobs, not one model wrapped in a chat
+  box.
 - Presentation: the demo shows a real document going in and dated obligations
   coming out, with the source sentence highlighted.
 - Potential impact: a specific audience with a specific, recurring, expensive

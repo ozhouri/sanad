@@ -92,7 +92,7 @@ export async function embed(inputs) {
   return (out.data || []).map((d) => d.embedding);
 }
 
-/** Cosine similarity, used to shortlist before reranking. */
+/** Cosine similarity, used to shortlist candidates before the model check. */
 export function cosine(a, b) {
   let dot = 0;
   let na = 0;

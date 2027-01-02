@@ -5,7 +5,7 @@ you have to do, with every line tied to the page it came from.
 
 Built for the Nebius AI Builder Hackathon. Uses Nebius Token Factory for every
 model call: vision for scanned pages, a text model for extraction, and
-embeddings plus reranking to prove each claim against the source.
+embeddings and a model check to prove each claim against the source.
 
 > Status: skeleton. The pipeline, the interface and the evaluation set are being
 > built. Nothing here is legal advice, and the app says so on every screen.
@@ -18,7 +18,8 @@ embeddings plus reranking to prove each claim against the source.
    penalties, notice periods, renewal terms — each one a structured record with
    the page and the exact sentence it came from.
 3. **Proves every record.** Each extracted claim is embedded and matched back
-   against the page text with a reranker. A record that cannot be grounded is
+   against the page text: an exact match first, then an embedding shortlist,
+   then a one-question model check. A record that survives none of them is
    shown as unverified rather than guessed.
 4. **Says what it means, in Darija.** The owner gets the plain-language version
    in Moroccan Arabic, and the same facts stay available in French.
