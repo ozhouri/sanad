@@ -7,13 +7,15 @@ Built for the Nebius AI Builder Hackathon. Uses Nebius Token Factory for every
 model call: vision for scanned pages, a text model for extraction, and
 embeddings and a model check to prove each claim against the source.
 
-> Status: skeleton. The pipeline, the interface and the evaluation set are being
-> built. Nothing here is legal advice, and the app says so on every screen.
+> Status: working, evaluated on three synthetic documents (11 of 11 expected
+> records found, all grounded to their page). Nothing here is legal advice, and
+> the app says so on every screen.
 
 ## What it does
 
-1. **Reads the document.** Text PDFs are parsed directly. Scanned pages and
-   photos are sent to a vision model, page by page.
+1. **Reads the document.** Text PDFs are parsed directly. Scanned pages, photos
+   and right-to-left pages are sent to a vision model, page by page: an Arabic
+   text layer comes out of a PDF in visual order, so it cannot be quoted.
 2. **Extracts obligations as data, not prose.** Parties, amounts, deadlines,
    penalties, notice periods, renewal terms — each one a structured record with
    the page and the exact sentence it came from.

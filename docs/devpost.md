@@ -1,8 +1,8 @@
 # Devpost submission text
 
-Draft. Anything in [SQUARE BRACKETS] is a number or a link that does not exist
-yet and must be filled from a real run before this text is submitted. Nothing
-here claims a result the code has not produced.
+Draft. Anything in [SQUARE BRACKETS] is a link that does not exist yet and must
+be filled before this text is submitted. Nothing here claims a result the code
+has not produced.
 
 ## Project name
 
@@ -70,14 +70,28 @@ line, curly quote or Arabic ligature, and a model asked "is this supported?" wil
 happily say yes to a paraphrase it invented. Three passes with different failure
 modes, cheapest first, was the only shape that held.
 
+The Arabic document taught us the sharpest lesson. Its PDF has a text layer, so
+the first version of the pipeline read it as text, and every quote came out
+reversed: word order and letters both, because that is how right-to-left text
+sits in a PDF content stream. The text was there and unusable. An RTL page is
+now treated like a scan and read by the vision model, which returns it in
+logical order. That single change is the difference between an Arabic document
+that can be quoted and one that cannot.
+
 The second was honesty in the interface. A tool like this is dangerous exactly
 when it looks confident, so the unverified badge is part of the product, not a
 debug view.
 
 ## Accomplishments
 
-- [N]/[N] expected records found across the three sample documents, with [N]
-  grounded to their page. Run `node evals/run.js` in the repo to reproduce.
+- 11 of 11 expected records found across the three sample documents, and all 11
+  grounded to their page, on the last run and on three consecutive runs before
+  it. Run `node evals/run.js` in the repo to reproduce.
+- The first extraction run scored 2 of 11. The model was reading the documents
+  correctly and labelling everything "obligation": a delivery window, a payment
+  term and a renewal clause all came back with the same type. Writing the type
+  definitions into the prompt, one line each, took it to 11 of 11. The lesson is
+  not "prompt harder"; it is that a schema without definitions is a suggestion.
 - A scanned page with no text layer goes through vision and lands in the same
   record shape as a text PDF.
 - The pipeline can record every model response and replay it, so the evaluation
@@ -88,6 +102,22 @@ debug view.
 Structured output with a schema does most of the work that prompt engineering
 gets blamed for. Once the model must answer with a `quote` and a `page`, the
 unsupported answers become visible immediately.
+
+The unverified badge is the part we are proudest of and the part we could not
+show off. On every sample in the repository, every record grounded, so the badge
+never appears. We tried to produce a document that fails honestly: a scan
+degraded until the page could not be read gave us no records at all rather than
+a confident wrong one, and a two-page document where a record could be attributed
+to the wrong page was attributed correctly every time. The badge stays in the
+product for the case where nothing proves a claim, and we would rather report
+that we could not demonstrate it than stage one.
+
+## Known limitation
+
+On some runs the demand letter's 184,000 MAD lands as the amount on the deadline
+record instead of as its own payment record. The figure is found, quoted and
+grounded either way; the label varies between runs. We would rather name it than
+have a judge find it.
 
 ## What's next
 
