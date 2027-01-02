@@ -17,6 +17,9 @@
   header h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
   header .sub { color: var(--dim); font-size: 13px; }
   main { max-width: 1080px; margin: 0 auto; padding: 24px 28px 64px; }
+  .rest { margin-top:22px; }
+  .rest summary { cursor:pointer; color:var(--muted,#93a4b8); font-size:14px; padding:8px 0 }
+  .rest[open] summary { margin-bottom:14px }
   .drop { border: 1px dashed var(--line); border-radius: 12px; padding: 36px;
     text-align: center; color: var(--dim); background: var(--panel); }
   .drop.hot { border-color: var(--accent); color: var(--ink); }
@@ -120,8 +123,27 @@ function formatAmount(r) {
   return r.currency ? money + ' ' + r.currency : money;
 }
 
-function render(data) {
-  const recs = data.records.map((r) => `
+// Order by what a shop owner would act on first, not by page order. A penalty or
+// a payment can cost money this month; an annex obligation usually cannot. A
+// hundred-page contract returns hundreds of records, and the first screen has to
+// be the few that matter.
+const WEIGHT = { penalty: 100, payment: 90, deadline: 80, delivery: 70, notice: 60, renewal: 50, obligation: 10 };
+
+function priority(r) {
+  let score = WEIGHT[r.type] ?? 20;
+  if (r.amount != null && r.amount > 0) score += 30;
+  if (r.dueOn) {
+    const days = (new Date(r.dueOn) - Date.now()) / 86400000;
+    if (days >= 0 && days <= 30) score += 40;
+    else if (days > 30 && days <= 90) score += 20;
+  }
+  if (r.windowDays != null && r.windowDays <= 30) score += 15;
+  if (!r.verified) score += 5;
+  return score;
+}
+
+function recordCard(r) {
+  return `
     <div class="rec">
       <div class="top">
         <span class="tag">${esc(r.type)}</span>
@@ -134,8 +156,19 @@ function render(data) {
         ${r.windowDays != null ? ' · ' + r.windowDays + ' day window' : ''}
       </div>
       <blockquote>${esc(r.quote)}</blockquote>
-    </div>`).join('');
+    </div>`;
+}
 
+function render(data) {
+  const ordered = [...data.records].sort((a, b) => priority(b) - priority(a));
+  const top = ordered.slice(0, 8);
+  const rest = ordered.slice(8);
+  const recs = top.map(recordCard).join('');
+  const restHtml = rest.length ? `
+    <details class="rest">
+      <summary>${rest.length} more records, in page order: the ordinary obligations and the annexes</summary>
+      ${rest.map(recordCard).join('')}
+    </details>` : '';
   const blob = new Blob([data.calendar], { type: 'text/calendar' });
   const url = URL.createObjectURL(blob);
 
@@ -146,11 +179,13 @@ function render(data) {
       <span><b>${data.stats.verified}</b> verified</span>
       <span><b>${data.stats.unverified}</b> unverified</span>
       <span><b>${data.stats.seconds}s</b></span>
+      ${rest.length ? `<span>top <b>${top.length}</b> by what costs money</span>` : ''}
     </div>
     <div class="row">
       <div class="card">
         <h2>What the document asks of you</h2>
         ${recs || '<p class="meta">No records found.</p>'}
+        ${restHtml}
       </div>
       <div>
         <div class="card">

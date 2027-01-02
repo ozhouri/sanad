@@ -112,6 +112,38 @@ to the wrong page was attributed correctly every time. The badge stays in the
 product for the case where nothing proves a claim, and we would rather report
 that we could not demonstrate it than stage one.
 
+## Scale: a hundred pages
+
+The samples are short. The test that matters is a contract the size people
+actually receive, so `samples/contrat-long-100p.pdf` is a 100-page French supply
+contract: definitions, delivery, penalties, payment, term and renewal,
+confidentiality, liability, force majeure, termination, jurisdiction, and pages
+of annexes with the clauses we care about buried on pages 1 to 8.
+
+The first run at 28 pages failed, and that failure is the most useful thing we
+found. The model's answer hit the output limit and the JSON came back cut in
+half, so the document produced nothing at all. That is the failure mode of every
+tool that puts a whole contract in one prompt. It is fixed three ways: pages are
+read in chunks, the chunks run concurrently, and a truncated answer is salvaged
+at its last complete record instead of being thrown away. Chunk results are
+cached, so a run that dies halfway resumes rather than paying twice.
+
+Measured on the 100-page contract, one run, catalogue prices:
+
+| | |
+|---|---|
+| time | extraction about 105 s, grounding 46 s, parse under 1 s: under three minutes |
+| tokens | extraction 83,496 in / 117,147 out; grounding 25,010 in / 822 out / 65,844 embedding |
+| cost | under 5 US cents |
+| records | 964, of which 963 grounded to their page |
+| the three clauses | Article 2 penalty, the 60-day notice window and the renewal clause all found and grounded |
+
+The honest part: 964 records is a wall, and a wall is not a product. The
+interface now orders by what costs money and what is due soonest, keeps the
+ordinary annex obligations behind a count, and puts the clauses a shop owner
+would act on at the top. The pipeline was never the problem at this size; the
+first screen was.
+
 ## Known limitation
 
 On some runs the demand letter's 184,000 MAD lands as the amount on the deadline
