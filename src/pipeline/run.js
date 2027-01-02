@@ -38,7 +38,7 @@ export async function runDocument(path, { withSummary = true } = {}) {
 
   return {
     document: extraction.document || {},
-    pages: pages.map((p) => ({ page: p.page, readBy: p.readBy, chars: (p.text || '').length, error: p.error })),
+    pages: pages.map((p) => ({ page: p.page, readBy: p.readBy, reason: p.reason, chars: (p.text || '').length, error: p.error })),
     records,
     summary,
     reply,

@@ -30,7 +30,7 @@ const CASES = [
   {
     file: 'lettre-mise-en-demeure.pdf',
     expected: [
-      { type: 'deadline', must: ['10'] },
+      { type: 'delivery', must: ['10'] },
       { type: 'penalty', must: ['0,5'] },
       { type: 'payment', must: ['184'] },
     ],
@@ -38,7 +38,7 @@ const CASES = [
   {
     file: 'avenant-bail-ar.pdf',
     expected: [
-      { type: 'deadline', must: ['24'] },
+      { type: 'renewal', must: ['24'] },
       { type: 'payment', must: ['9 500'] },
       { type: 'notice', must: ['90'] },
     ],
