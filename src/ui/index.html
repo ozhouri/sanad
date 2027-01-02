@@ -51,7 +51,7 @@
 <body>
 <header>
   <h1>Sanad</h1>
-  <span class="sub">A contract or letter in, a dated list of what you owe out — every line tied to its page.</span>
+  <span class="sub">A contract or letter in, a dated list of what you owe out, every line tied to its page.</span>
 </header>
 
 <main>
@@ -110,6 +110,16 @@ go.addEventListener('click', async () => {
   }
 });
 
+function formatAmount(r) {
+  // A rate is stored as a decimal so it can be computed with; show it the way
+  // the document writes it.
+  if (r.type === 'penalty' || (r.amount > 0 && r.amount < 1)) {
+    return String(Math.round(r.amount * 1000) / 10).replace('.', ',') + ' %';
+  }
+  const money = Number(r.amount).toLocaleString('fr-FR');
+  return r.currency ? money + ' ' + r.currency : money;
+}
+
 function render(data) {
   const recs = data.records.map((r) => `
     <div class="rec">
@@ -120,7 +130,7 @@ function render(data) {
       </div>
       <div class="meta">
         ${r.dueOn ? 'due ' + esc(r.dueOn) : 'no date stated'}
-        ${r.amount != null ? ' · ' + esc(r.amount) + ' ' + esc(r.currency || '') : ''}
+        ${r.amount != null ? ' · ' + esc(formatAmount(r)) : ''}
         ${r.windowDays != null ? ' · ' + r.windowDays + ' day window' : ''}
       </div>
       <blockquote>${esc(r.quote)}</blockquote>
