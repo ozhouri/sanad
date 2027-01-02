@@ -4,6 +4,7 @@
  * Kept separate from the server so the same pipeline can be run from a script,
  * from the evaluation set, or over a directory of documents in CI.
  */
+import { getUsage, resetUsage } from '../nebius.js';
 import { readPdf, renderPagePng } from './ingest.js';
 import { extractRecords, readImagePage } from './extract.js';
 import { groundRecords } from './ground.js';
@@ -11,6 +12,7 @@ import { calendarFile, darijaSummary, replyDraft } from './render.js';
 
 export async function runDocument(path, { withSummary = true } = {}) {
   const started = Date.now();
+  resetUsage();
   const pages = await readPdf(path);
 
   // Pages with no text layer are read by the vision model first, so the
@@ -49,6 +51,7 @@ export async function runDocument(path, { withSummary = true } = {}) {
       verified: records.filter((r) => r.verified).length,
       unverified: records.filter((r) => !r.verified).length,
       seconds: Math.round((Date.now() - started) / 1000),
+      usage: getUsage(),
     },
   };
 }

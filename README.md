@@ -35,6 +35,29 @@ read, and the expensive part is never the signature — it is the deadline nobod
 diarised, the renewal nobody cancelled, the penalty nobody noticed. Sanad does
 not give legal advice; it makes the document's own words impossible to miss.
 
+## Scale
+
+The evaluation set is three short documents. The test that matters is a contract
+the size of the ones people actually receive, so `samples/contrat-long-100p.pdf`
+is a 100-page French supply contract with the same clauses buried among ordinary
+ones and annexes. Measured on one run against Token Factory:
+
+| | |
+|---|---|
+| pages | 100 |
+| read in | 49 chunks of pages, six extraction calls in flight at a time |
+| extraction | about 105 s |
+| grounding | 46 s |
+| records | 964, of which 963 grounded to their page |
+| tokens | 83,496 in, 117,147 out for extraction; 25,010 in, 822 out and 65,844 embedding tokens for grounding |
+| cost | about 5 US cents at catalogue prices |
+
+The Article 2 penalty, the 60-day notice window and the renewal clause are all
+found and grounded. The honest problem at this size is not speed or cost: it is
+964 records on one screen, most of them ordinary obligations from the annexes.
+The interface copes technically and fails as a product. That is the next thing to
+fix, and it is written down here rather than hidden.
+
 ## Run it
 
 ```bash

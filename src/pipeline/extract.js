@@ -4,6 +4,9 @@
  * Two model roles here: vision for pages that are images, then the extraction
  * model with a strict schema. Nothing downstream ever sees free prose.
  */
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { CONFIG } from '../config.js';
 import { chat, chatJson } from '../nebius.js';
 import { EXTRACTION_SCHEMA } from './schema.js';
@@ -56,20 +59,94 @@ export async function readImagePage(dataUrl) {
   return content.trim();
 }
 
+// A document long enough to blow the output limit is read in chunks of pages.
+// The model is asked for records, not for a summary, so the chunks do not need
+// to overlap: a clause lives on a page, and the page number travels with it.
+const CHUNK_CHARS = 6000;
+const CONCURRENCY = 12;
+
+function chunkPages(pages) {
+  const chunks = [];
+  let current = [];
+  let size = 0;
+  for (const page of pages) {
+    const length = (page.text || '').length;
+    if (size + length > CHUNK_CHARS && current.length > 0) {
+      chunks.push(current);
+      current = [];
+      size = 0;
+    }
+    current.push(page);
+    size += length;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
+// A hundred pages is a dozen or more calls, and a run that dies in the middle
+// should not pay for the same pages twice. With SANAD_CACHE_DIR set, each chunk
+// result is kept on disk and reused on the next run.
+const CACHE_DIR = process.env.SANAD_CACHE_DIR || '';
+
+async function chunkOnce(cacheKey, run) {
+  if (!CACHE_DIR) return run();
+  const file = join(CACHE_DIR, `${cacheKey}.json`);
+  try {
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch {}
+  const value = await run();
+  await mkdir(CACHE_DIR, { recursive: true });
+  await writeFile(file, JSON.stringify(value));
+  return value;
+}
+
+const recordKey = (r) => `${r.type}|${r.page}|${(r.quote || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 120)}`;
+
 /** Turns the pages of one document into records. */
 export async function extractRecords(pages) {
-  const pageBlocks = pages
-    .map((p) => `--- PAGE ${p.page} ---\n${p.text || '[no text layer]'}`)
-    .join('\n\n');
+  const chunks = chunkPages(pages);
+  const records = [];
+  const seen = new Set();
+  let document = null;
+  let usage = null;
 
-  const { data, usage } = await chatJson({
-    model: CONFIG.models.extract,
-    maxTokens: 4000,
-    schema: EXTRACTION_SCHEMA,
-    messages: [
-      { role: 'system', content: EXTRACT_PROMPT },
-      { role: 'user', content: pageBlocks },
-    ],
-  });
-  return { ...data, usage };
+  // Chunks are independent, so they run a few at a time rather than one after
+  // another: a hundred pages is a dozen calls, and waiting for each in turn is
+  // most of the wall-clock time.
+  const results = new Array(chunks.length);
+  let next = 0;
+  async function worker() {
+    while (next < chunks.length) {
+      const index = next;
+      next += 1;
+      const chunk = chunks[index];
+      const pageBlocks = chunk
+        .map((p) => `--- PAGE ${p.page} ---\n${p.text || '[no text layer]'}`)
+        .join('\n\n');
+      const key = createHash('sha1').update(EXTRACT_PROMPT).update(pageBlocks).digest('hex').slice(0, 16);
+      results[index] = await chunkOnce(key, () => chatJson({
+        model: CONFIG.models.extract,
+        maxTokens: 6000,
+        schema: EXTRACTION_SCHEMA,
+        messages: [
+          { role: 'system', content: EXTRACT_PROMPT },
+          { role: 'user', content: pageBlocks },
+        ],
+      }));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker));
+
+  for (const result of results) {
+    if (!document) document = result.data.document;
+    usage = result.usage;
+    for (const record of result.data.records || []) {
+      const key = recordKey(record);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      records.push(record);
+    }
+  }
+
+  return { document, records, usage, chunks: chunks.length };
 }
